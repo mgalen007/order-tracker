@@ -13,6 +13,8 @@ import com.galen.ordertracker.item.ItemRepository;
 import com.galen.ordertracker.order.dto.OrderLineRequest;
 import com.galen.ordertracker.order.dto.OrderResponse;
 import com.galen.ordertracker.order.dto.PlaceOrderRequest;
+import com.galen.ordertracker.payment.PaymentRepository;
+import com.galen.ordertracker.payment.PaymentStatus;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
@@ -42,6 +44,7 @@ public class OrderService {
     private final AddressRepository addressRepository;
     private final BusinessRepository businessRepository;
     private final ItemRepository itemRepository;
+    private final PaymentRepository paymentRepository;
     private final OrderMapper mapper;
 
     public OrderService(
@@ -51,8 +54,10 @@ public class OrderService {
             AddressRepository addressRepository,
             BusinessRepository businessRepository,
             ItemRepository itemRepository,
+            PaymentRepository paymentRepository,
             OrderMapper mapper
     ) {
+        this.paymentRepository = paymentRepository;
         this.repository = repository;
         this.orderItemRepository = orderItemRepository;
         this.customerRepository = customerRepository;
@@ -151,7 +156,15 @@ public class OrderService {
 
     @Transactional
     public OrderResponse cancel(UUID id) {
-        return moveTo(id, OrderStatus.CANCELLED);
+        OrderResponse response = moveTo(id, OrderStatus.CANCELLED);
+
+        if (this.paymentRepository.existsByOrderIdAndStatus(id, PaymentStatus.PAID)) {
+            throw new ConflictException("Refund the payment before cancelling this order");
+        }
+        this.paymentRepository.findByOrderIdAndStatus(id, PaymentStatus.PENDING)
+                .forEach(payment -> payment.setStatus(PaymentStatus.FAILED));
+
+        return response;
     }
 
     private OrderResponse moveTo(UUID id, OrderStatus next) {
