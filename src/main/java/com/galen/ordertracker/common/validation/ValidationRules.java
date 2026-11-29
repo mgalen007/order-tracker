@@ -17,6 +17,7 @@ public final class ValidationRules {
     public static final int CITY_MAX = 100;
     public static final int DESCRIPTION_MAX = 500;
     public static final int POSTAL_CODE_MAX = 10;
+    public static final int QUANTITY_MAX = 100;
 
     public static final int PRICE_INTEGER_DIGITS = 10;
     public static final int PRICE_FRACTION_DIGITS = 2;

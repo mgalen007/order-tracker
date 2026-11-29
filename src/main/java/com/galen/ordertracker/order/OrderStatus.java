@@ -6,5 +6,15 @@ public enum OrderStatus {
     PREPARING,
     READY,
     DELIVERED,
-    CANCELLED
+    CANCELLED;
+
+    public boolean canMoveTo(OrderStatus next) {
+        return switch (this) {
+            case PENDING -> next == ACCEPTED || next == CANCELLED;
+            case ACCEPTED -> next == PREPARING || next == CANCELLED;
+            case PREPARING -> next == READY;
+            case READY -> next == DELIVERED;
+            case DELIVERED, CANCELLED -> false;
+        };
+    }
 }
